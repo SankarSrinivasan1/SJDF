@@ -1,0 +1,248 @@
+[
+  {
+    "name": "Basic values",
+    "input": "name: Sankar\nage: 35\nactive: true",
+    "expected": {
+      "name": "Sankar",
+      "age": 35,
+      "active": true
+    }
+  },
+  {
+    "name": "Nested objects",
+    "input": "user:\n  name: Sankar\n  age: 35",
+    "expected": {
+      "user": {
+        "name": "Sankar",
+        "age": 35
+      }
+    }
+  },
+  {
+    "name": "Inline arrays",
+    "input": "skills: [stocks, options]",
+    "expected": {
+      "skills": ["stocks", "options"]
+    }
+  },
+  {
+    "name": "Decimal numbers",
+    "input": "price: 125.50",
+    "expected": {
+      "price": 125.50
+    }
+  },
+  {
+    "name": "Negative numbers",
+    "input": "change: -25",
+    "expected": {
+      "change": -25
+    }
+  },
+  {
+    "name": "Empty arrays",
+    "input": "skills: []",
+    "expected": {
+      "skills": []
+    }
+  }
+
+  ,
+  {
+    "name": "Block arrays",
+    "input": "skills:\n  - stocks\n  - options",
+    "expected": {
+      "skills": ["stocks", "options"]
+    }
+  },
+  {
+    "name": "URLs",
+    "input": "website: https://example.com",
+    "expected": {
+      "website": "https://example.com"
+    }
+  },
+  {
+    "name": "Time values",
+    "input": "market_open: 09:15",
+    "expected": {
+      "market_open": "09:15"
+    }
+  }
+
+    ,
+  {
+    "name": "Return to root level",
+    "input": "user:\n  name: Sankar\ncity: Madurai",
+    "expected": {
+      "user": {
+        "name": "Sankar"
+      },
+      "city": "Madurai"
+    }
+  },
+  {
+    "name": "Deeply nested objects",
+    "input": "company:\n  department:\n    team:\n      name: Research",
+    "expected": {
+      "company": {
+        "department": {
+          "team": {
+            "name": "Research"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "Multiple sibling objects",
+    "input": "buyer:\n  name: Ravi\nseller:\n  name: Kumar",
+    "expected": {
+      "buyer": {
+        "name": "Ravi"
+      },
+      "seller": {
+        "name": "Kumar"
+      }
+    }
+  }
+
+    ,
+  {
+    "name": "Array of objects",
+    "input": "users:\n  - name: Ravi\n    age: 30\n  - name: Kumar\n    age: 25",
+    "expected": {
+      "users": [
+        {
+          "name": "Ravi",
+          "age": 30
+        },
+        {
+          "name": "Kumar",
+          "age": 25
+        }
+      ]
+    }
+  },
+  {
+    "name": "Nested objects inside array items",
+    "input": "users:\n  - name: Ravi\n    address:\n      city: Madurai\n      country: India",
+    "expected": {
+      "users": [
+        {
+          "name": "Ravi",
+          "address": {
+            "city": "Madurai",
+            "country": "India"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Arrays inside objects inside arrays",
+    "input": "teams:\n  - name: Alpha\n    skills: [stocks, options]\n  - name: Beta\n    skills: [python, coding]",
+    "expected": {
+      "teams": [
+        {
+          "name": "Alpha",
+          "skills": ["stocks", "options"]
+        },
+        {
+          "name": "Beta",
+          "skills": ["python", "coding"]
+        }
+      ]
+    }
+  }
+
+    ,
+  {
+    "name": "Empty objects and arrays",
+    "input": "user:\nitems: []",
+    "expected": {
+      "user": {},
+      "items": []
+    }
+  },
+  {
+    "name": "Strings containing colons and commas",
+    "input": "message: Trading is difficult: patience, discipline, and practice",
+    "expected": {
+      "message": "Trading is difficult: patience, discipline, and practice"
+    }
+  },
+  {
+    "name": "Quoted strings",
+    "input": "message: \"Hello SJDF, welcome to the project!\"",
+    "expected": {
+      "message": "Hello SJDF, welcome to the project!"
+    }
+  }
+
+    ,
+  {
+    "name": "Escaped quotation marks",
+    "input": "message: \"He said \\\"Hello\\\" to me\"",
+    "expected": {
+      "message": "He said \"Hello\" to me"
+    }
+  },
+  {
+    "name": "Commas inside quoted inline array strings",
+    "input": "names: [\"Sankar, Srinivasan\", \"Rahul, Kumar\"]",
+    "expected": {
+      "names": [
+        "Sankar, Srinivasan",
+        "Rahul, Kumar"
+      ]
+    }
+  },
+  {
+    "name": "Nested inline arrays",
+    "input": "matrix: [[1, 2], [3, 4]]",
+    "expected": {
+      "matrix": [
+        [1, 2],
+        [3, 4]
+      ]
+    }
+  }
+
+    ,
+  {
+    "name": "Mixed data types in inline arrays",
+    "input": "values: [Sankar, 35, true, null, 12.5]",
+    "expected": {
+      "values": ["Sankar", 35, true, null, 12.5]
+    }
+  },
+  {
+    "name": "URLs inside inline arrays",
+    "input": "links: [https://example.com, https://github.com]",
+    "expected": {
+      "links": [
+        "https://example.com",
+        "https://github.com"
+      ]
+    }
+  },
+  {
+    "name": "Reject trailing commas",
+    "input": "values: [stocks, options,]",
+    "error": true
+  }
+
+    ,
+  {
+    "name": "Reject leading commas",
+    "input": "values: [,stocks, options]",
+    "error": true
+  },
+  {
+    "name": "Reject consecutive commas",
+    "input": "values: [stocks,, options]",
+    "error": true
+  }
+
+]

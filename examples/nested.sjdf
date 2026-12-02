@@ -1,5 +1,6 @@
 user:
   name: Sankar
-  location:
-    city: Chennai
-    country: India
+  age: 35
+  skills:
+    - stocks
+    - options
