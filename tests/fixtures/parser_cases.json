@@ -245,4 +245,101 @@
     "error": true
   }
 
+,
+  {
+    "name": "Missing colon reports exact error",
+    "input": "name Sankar",
+    "error": true,
+    "errorCode": "UNEXPECTED_TOKEN",
+    "line": 1,
+    "column": 1
+  }
+
+  ,
+  {
+    "name": "Duplicate key reports exact error",
+    "input": "name: Sankar\nname: Rahul",
+    "error": true,
+    "errorCode": "DUPLICATE_KEY",
+    "line": 2,
+    "column": 1
+  }
+
+,
+  {
+    "name": "Root indentation reports exact error",
+    "input": "  name: Sankar",
+    "error": true,
+    "errorCode": "INVALID_INDENTATION",
+    "line": 1,
+    "column": 1
+  }
+
+,
+  {
+    "name": "Root indentation after comments reports exact error",
+    "input": "# Header comment\n\n  name: Sankar",
+    "error": true,
+    "errorCode": "INVALID_INDENTATION",
+    "line": 3,
+    "column": 1
+  }
+
+,
+  {
+    "name": "Empty object key reports exact error",
+    "input": ": Sankar",
+    "error": true,
+    "errorCode": "INVALID_KEY",
+    "line": 1,
+    "column": 1
+  }
+
+,
+  {
+    "name": "Empty nested object key reports exact column",
+    "input": "parent:\n  : value",
+    "error": true,
+    "errorCode": "INVALID_KEY",
+    "line": 2,
+    "column": 3
+  }  
+
+,
+  {
+    "name": "Nested duplicate key reports exact error",
+    "input": "parent:\n  name: Sankar\n  name: Rahul",
+    "error": true,
+    "errorCode": "DUPLICATE_KEY",
+    "line": 3,
+    "column": 3
+  },
+  {
+  "name": "Same key allowed in separate objects",
+  "input": "person:\n  name: Sankar\ncompany:\n  name: SJDF",
+  "expected": {
+    "person": {
+      "name": "Sankar"
+    },
+    "company": {
+      "name": "SJDF"
+    }
+  }
+},
+
+{
+  "name": "Same key allowed in separate array objects",
+  "input": "employees:\n  -\n    name: Sankar\n  -\n    name: Rahul",
+  "expected": {
+    "employees": [
+      {
+        "name": "Sankar"
+      },
+      {
+        "name": "Rahul"
+      }
+    ]
+  }
+}
+
 ]

@@ -1,5 +1,68 @@
 
+const { SJDFError } = require("./errors");
+
 function parseSJDF(input) {
+  if (typeof input !== "string") {
+    throw new SJDFError(
+      "UNSUPPORTED_TYPE",
+      "SJDF input must be a string"
+    );
+  }
+
+  // Validate line endings and whitespace before parsing.
+  for (let position = 0; position < input.length; position++) {
+    if (
+      input[position] === "\r" &&
+      input[position + 1] !== "\n"
+    ) {
+      const before = input.slice(0, position);
+      const line = before.split("\n").length;
+      const lastNewline = before.lastIndexOf("\n");
+      const column = position - lastNewline;
+
+      throw new SJDFError(
+        "INVALID_WHITESPACE",
+        "Standalone carriage return is not allowed",
+        { line, column }
+      );
+    }
+  }
+
+  const rawLines = input.split("\n");
+
+  for (let lineNumber = 0; lineNumber < rawLines.length; lineNumber++) {
+    const line = rawLines[lineNumber];
+
+    for (let position = 0; position < line.length; position++) {
+      if (line[position] === "\t") {
+        const code = /^[ ]*$/.test(line.slice(0, position))
+          ? "INVALID_INDENTATION"
+          : "INVALID_WHITESPACE";
+
+        throw new SJDFError(
+          code,
+          "Tabs are not allowed",
+          { line: lineNumber + 1, column: position + 1 }
+        );
+      }
+    }
+
+    const indent = line.match(/^ */)[0].length;
+    const content = line.slice(indent);
+
+    if (content === "" || content.startsWith("#")) {
+      continue;
+    }
+
+    if (indent % 2 !== 0) {
+      throw new SJDFError(
+        "INVALID_INDENTATION",
+        "Indentation must use increments of two spaces",
+        { line: lineNumber + 1, column: indent }
+      );
+    }
+  }
+
   const lines = input.split(/\r?\n/);
   let index = 0;
 
@@ -63,7 +126,11 @@ for (const char of content) {
 
      if (char === "," && depth === 0) {
         if (!current.trim()) {
-          throw new Error("Empty array element is not allowed");
+          throw new SJDFError(
+  "INVALID_ARRAY",
+  "Empty array element is not allowed",
+  { line: index + 1, column: 1 }
+);
         }
 
         items.push(parseValue(current));
@@ -77,7 +144,11 @@ for (const char of content) {
 }
 
 if (!current.trim()) {
-  throw new Error("Empty array element is not allowed");
+  throw new SJDFError(
+  "INVALID_ARRAY",
+  "Empty array element is not allowed",
+  { line: index + 1, column: 1 }
+);
 }
 
 items.push(parseValue(current));
@@ -123,8 +194,12 @@ return items;
 
       if (currentIndent < indent) break;
       if (currentIndent > indent) {
-        throw new Error("Unexpected indentation at line " + (index + 1));
-      }
+          throw new SJDFError(
+          "INVALID_INDENTATION",
+          "Unexpected indentation",
+          { line: index + 1, column: 1 }
+  );
+}
 
       const content = line.trim();
 
@@ -133,16 +208,31 @@ return items;
       const colon = content.indexOf(":");
 
       if (colon === -1) {
-        throw new Error("Missing colon at line " + (index + 1));
+        throw new SJDFError(
+  "UNEXPECTED_TOKEN",
+  "Missing colon in object entry",
+  { line: index + 1, column: 1 }
+);
       }
 
       const key = content.slice(0, colon).trim();
       const value = content.slice(colon + 1).trim();
 
-      if (!key) {
-        throw new Error("Empty key at line " + (index + 1));
-      }
+      if (Object.prototype.hasOwnProperty.call(result, key)) {
+          throw new SJDFError(
+          "DUPLICATE_KEY",
+          "Duplicate object key",
+          { line: index + 1, column: currentIndent + 1 }
+      );
+}
 
+      if (!key) {
+  throw new SJDFError(
+    "INVALID_KEY",
+    "Object key cannot be empty",
+    { line: index + 1, column: currentIndent + 1 }
+  );
+}
       index++;
 
       const nextLine = nextContentLine();
@@ -174,12 +264,16 @@ return items;
 
       if (currentIndent < indent) break;
       if (currentIndent > indent) {
-        throw new Error("Unexpected array indentation at line " + (index + 1));
+        throw new SJDFError(
+  "INVALID_INDENTATION",
+  "Unexpected array indentation",
+  { line: index + 1, column: 1 }
+);
       }
 
       const content = line.trim();
 
-      if (!content.startsWith("- ")) break;
+      if (content !== "-" && !content.startsWith("- ")) break;
 
       const item = content.slice(2).trim();
       index++;
@@ -207,7 +301,11 @@ return items;
         const value = item.slice(colon + 1).trim();
 
         if (!key) {
-          throw new Error("Empty array object key");
+          throw new SJDFError(
+  "INVALID_KEY",
+  "Array object key cannot be empty",
+  { line: index + 1, column: 1 }
+);
         }
 
         if (value !== "") {
@@ -250,10 +348,17 @@ return items;
     if (line === null) return {};
 
     if (getIndent(line) !== indent) {
-      throw new Error("Invalid indentation at line " + (index + 1));
+      throw new SJDFError(
+  "INVALID_INDENTATION",
+  "Invalid block indentation",
+  { line: index + 1, column: 1 }
+);
     }
 
-    if (line.trim().startsWith("- ")) {
+    if (
+        line.trim() === "-" ||
+        line.trim().startsWith("- ")
+       ) {
       return parseArray(indent);
     }
 
@@ -265,7 +370,11 @@ return items;
   if (firstLine === null) return {};
 
   if (getIndent(firstLine) !== 0) {
-    throw new Error("Root content must start at indentation zero");
+    throw new SJDFError(
+      "INVALID_INDENTATION",
+      "Root content must start at indentation zero",
+      { line: lines.indexOf(firstLine) + 1, column: 1 }
+    );
   }
 
   return parseObject(0);

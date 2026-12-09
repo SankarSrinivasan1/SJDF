@@ -1,5 +1,62 @@
+try:
+    from .errors import SJDFError
+except ImportError:
+    from errors import SJDFError
+
+
 
 def parse_sjdf(text):
+    if type(text) is not str:
+        raise SJDFError(
+            "UNSUPPORTED_TYPE",
+            "SJDF input must be a built-in string"
+        )
+
+    # Validate line endings and whitespace before parsing.
+    for position, char in enumerate(text):
+        if char == "\r" and (
+            position + 1 >= len(text) or text[position + 1] != "\n"
+        ):
+            line = text.count("\n", 0, position) + 1
+            last_newline = text.rfind("\n", 0, position)
+            column = position - last_newline
+            raise SJDFError(
+                "INVALID_WHITESPACE",
+                "Standalone carriage return is not allowed",
+                line=line,
+                column=column
+            )
+
+    raw_lines = text.split("\n")
+
+    for line_number, line in enumerate(raw_lines, start=1):
+        for position, char in enumerate(line):
+            if char == "\t":
+                code = (
+                    "INVALID_INDENTATION"
+                    if all(c == " " for c in line[:position])
+                    else "INVALID_WHITESPACE"
+                )
+                raise SJDFError(
+                    code,
+                    "Tabs are not allowed",
+                    line=line_number,
+                    column=position + 1
+                )
+
+        indent = len(line) - len(line.lstrip(" "))
+
+        if line[indent:] == "" or line[indent:].startswith("#"):
+            continue
+
+        if indent % 2 != 0:
+            raise SJDFError(
+                "INVALID_INDENTATION",
+                "Indentation must use increments of two spaces",
+                line=line_number,
+                column=indent
+            )
+
     lines = text.splitlines()
     index = 0
 
@@ -48,13 +105,16 @@ def parse_sjdf(text):
                 if not in_quotes:
                     if char == "[":
                         depth += 1
-                    if char == "]":
+                    elif char == "]":
                         depth -= 1
 
                     if char == "," and depth == 0:
                         if not current.strip():
-                            raise ValueError(
-                                "Empty array element is not allowed"
+                            raise SJDFError(
+                                "INVALID_ARRAY",
+                                "Empty array element is not allowed",
+                                line=index + 1,
+                                column=1
                             )
 
                         items.append(parse_value(current))
@@ -64,14 +124,15 @@ def parse_sjdf(text):
                 current += char
 
             if not current.strip():
-                raise ValueError(
-                    "Empty array element is not allowed"
+                raise SJDFError(
+                    "INVALID_ARRAY",
+                    "Empty array element is not allowed",
+                    line=index + 1,
+                    column=1
                 )
 
             items.append(parse_value(current))
-
             return items
-
 
         try:
             return int(value)
@@ -118,29 +179,46 @@ def parse_sjdf(text):
             if current_indent < indent:
                 break
 
-            if current_indent > indent:
-                raise ValueError(
-                    f"Unexpected indentation at line {index + 1}"
+                if current_indent > indent:
+                     raise SJDFError(
+                    "INVALID_INDENTATION",
+                    "Unexpected indentation",
+                    line=index + 1,
+                    column=1
                 )
 
             content = line.strip()
 
-            if content.startswith("- "):
+            if content == "-" or content.startswith("- "):
                 break
 
             if ":" not in content:
-                raise ValueError(
-                    f"Missing colon at line {index + 1}"
-                )
+                 raise SJDFError(
+                 "UNEXPECTED_TOKEN",
+                 "Missing colon in object entry",
+                 line=index + 1,
+                 column=1
+             )
 
             key, value = content.split(":", 1)
             key = key.strip()
             value = value.strip()
+            if key in result:
+                raise SJDFError(
+                "DUPLICATE_KEY",
+                "Duplicate object key",
+                line=index + 1,
+                column=current_indent + 1
+            )
 
             if not key:
-                raise ValueError(
-                    f"Empty key at line {index + 1}"
+                raise SJDFError(
+                    "INVALID_KEY",
+                    "Object key cannot be empty",
+                    line=index + 1,
+                    column=current_indent + 1
                 )
+            
 
             index += 1
             next_line = next_content_line()
@@ -174,14 +252,17 @@ def parse_sjdf(text):
             if current_indent < indent:
                 break
 
-            if current_indent > indent:
-                raise ValueError(
-                    f"Unexpected array indentation at line {index + 1}"
+                if current_indent > indent:
+                    raise SJDFError(
+                    "INVALID_INDENTATION",
+                    "Unexpected array indentation",
+                    line=index + 1,
+                    column=1
                 )
 
             content = line.strip()
 
-            if not content.startswith("- "):
+            if content != "-" and not content.startswith("- "):
                 break
 
             item = content[2:].strip()
@@ -206,7 +287,12 @@ def parse_sjdf(text):
                 value = value.strip()
 
                 if not key:
-                    raise ValueError("Empty array object key")
+                     raise SJDFError(
+                     "INVALID_KEY",
+                     "Array object key cannot be empty",
+                     line=index + 1,
+                     column=1
+                )
 
                 obj = {}
 
@@ -246,11 +332,17 @@ def parse_sjdf(text):
             return {}
 
         if get_indent(line) != indent:
-            raise ValueError(
-                f"Invalid indentation at line {index + 1}"
+            raise SJDFError(
+                "INVALID_INDENTATION",
+                "Invalid block indentation",
+                line=index + 1,
+                column=1
             )
 
-        if line.strip().startswith("- "):
+        if (
+            line.strip() == "-"
+            or line.strip().startswith("- ")
+        ):
             return parse_array(indent)
 
         return parse_object(indent)
@@ -261,6 +353,11 @@ def parse_sjdf(text):
         return {}
 
     if get_indent(first_line) != 0:
-        raise ValueError("Root content must start at indentation zero")
+        raise SJDFError(
+            "INVALID_INDENTATION",
+            "Root content must start at indentation zero",
+            line=index + 1,
+            column=1
+        )
 
     return parse_object(0)

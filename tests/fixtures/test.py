@@ -1,3 +1,4 @@
+
 import json
 import os
 import sys
@@ -10,6 +11,7 @@ sys.path.insert(
 )
 
 from parser import parse_sjdf
+from errors import SJDFError
 
 fixture_path = os.path.join(
     os.path.dirname(__file__),
@@ -25,12 +27,28 @@ for test_case in cases:
     if test_case.get("error") is True:
         try:
             parse_sjdf(test_case["input"])
-        except Exception:
-            print(f"PASS: {test_case['name']}")
+        except SJDFError as error:
+            if "errorCode" in test_case:
+                assert error.code == test_case["errorCode"], (
+                    f"Wrong error code: {test_case['name']}"
+                )
+
+            if "line" in test_case:
+                assert error.line == test_case["line"], (
+                    f"Wrong line: {test_case['name']}"
+                )
+
+            if "column" in test_case:
+                assert error.column == test_case["column"], (
+                    f"Wrong column: {test_case['name']}"
+                )
         else:
             raise AssertionError(
                 f"Expected an error: {test_case['name']}"
             )
+
+        print(f"PASS: {test_case['name']}")
+
     else:
         actual = parse_sjdf(test_case["input"])
         expected = test_case["expected"]

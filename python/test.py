@@ -1,4 +1,4 @@
-
+from errors import SJDFError
 from parser import parse_sjdf
 
 # Test 1: Basic values
@@ -208,21 +208,21 @@ assert parse_sjdf(
 try:
     parse_sjdf('items: [1, 2,]')
     assert False, "Trailing comma should be rejected"
-except ValueError:
+except SJDFError:
     pass
 
 # Test 25: Reject leading commas
 try:
     parse_sjdf('items: [, 2]')
     assert False, "Leading comma should be rejected"
-except ValueError:
+except SJDFError:
     pass
 
 # Test 26: Reject consecutive commas
 try:
     parse_sjdf('items: [1,,2]')
     assert False, "Consecutive commas should be rejected"
-except ValueError:
+except SJDFError:
     pass
 
 print("All 26 SJDF Python tests passed!")
