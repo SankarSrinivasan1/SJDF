@@ -6,6 +6,10 @@ echo "Running SJDF JavaScript tests..."
 (cd js && node test.js)
 
 echo ""
+echo "Running SJDF JavaScript serializer tests..."
+(cd js && node serializer.test.js)
+
+echo ""
 echo "Running SJDF Python tests..."
 (cd python && python test.py)
 
