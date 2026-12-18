@@ -14,6 +14,10 @@ echo "Running SJDF Python tests..."
 (cd python && python test.py)
 
 echo ""
+echo "Running SJDF Python serializer tests..."
+(cd python && python serializer_test.py)
+
+echo ""
 echo "Running shared JavaScript fixtures..."
 node tests/fixtures/test.js
 
